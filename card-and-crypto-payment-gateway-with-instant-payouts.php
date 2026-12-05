@@ -136,13 +136,27 @@ function ccpgip_cron_schedules( $schedules ) {
 add_action( 'ccpgip_sync', 'ccpgip_run_sync' );
 
 /**
- * Re-check unpaid orders.
+ * Whether the store owner switched the payment method on.
+ *
+ * @return bool
+ */
+function ccpgip_enabled() {
+	$settings = get_option( 'woocommerce_ccpgip_pay_settings', array() );
+	return is_array( $settings ) && isset( $settings['enabled'] ) && 'yes' === $settings['enabled'];
+}
+
+/**
+ * Re-check unpaid orders. Does nothing (and contacts nobody) unless the
+ * payment method is switched on and set up.
  *
  * @return void
  */
 function ccpgip_run_sync() {
+	if ( ! ccpgip_enabled() ) {
+		return;
+	}
 	$gateway = ccpgip_gateway();
-	if ( $gateway ) {
+	if ( $gateway && 'yes' === $gateway->enabled && $gateway->configured() ) {
 		$gateway->sync_open_orders();
 	}
 }
@@ -150,12 +164,19 @@ function ccpgip_run_sync() {
 add_action( 'init', 'ccpgip_schedule' );
 
 /**
- * Make sure the re-check runs.
+ * Run the re-check only while the payment method is switched on.
  *
  * @return void
  */
 function ccpgip_schedule() {
-	if ( ! wp_next_scheduled( 'ccpgip_sync' ) ) {
+	$next = wp_next_scheduled( 'ccpgip_sync' );
+	if ( ! ccpgip_enabled() ) {
+		if ( $next ) {
+			wp_clear_scheduled_hook( 'ccpgip_sync' );
+		}
+		return;
+	}
+	if ( ! $next ) {
 		wp_schedule_event( time() + 300, 'ccpgip_5min', 'ccpgip_sync' );
 	}
 }

@@ -68,7 +68,7 @@ class CCPGIP_Gateway extends WC_Payment_Gateway {
 	 * @return void
 	 */
 	public function init_form_fields() {
-		$pairs   = CCPGIP_Api::payout_pairs();
+		$pairs   = CCPGIP_Api::payout_pairs( self::on_settings_screen() );
 		$options = array( '' => __( 'Choose a coin and network…', 'card-and-crypto-payment-gateway-with-instant-payouts' ) );
 		foreach ( $pairs as $key => $p ) {
 			$options[ $key ] = $p['min'] > 0
@@ -100,7 +100,7 @@ class CCPGIP_Gateway extends WC_Payment_Gateway {
 			'payout_title'       => array(
 				'title'       => __( 'Where your money goes', 'card-and-crypto-payment-gateway-with-instant-payouts' ),
 				'type'        => 'title',
-				'description' => __( 'Every payment is sent on to your own wallet automatically. No account, no sign-up and no waiting for approval.', 'card-and-crypto-payment-gateway-with-instant-payouts' ),
+				'description' => __( 'Payments are sent on to your own wallet automatically. Very small amounts wait until they reach the minimum payout for your coin, then go out together. No account, no sign-up and no waiting for approval.', 'card-and-crypto-payment-gateway-with-instant-payouts' ),
 			),
 			'email'              => array(
 				'title'       => __( 'Your email', 'card-and-crypto-payment-gateway-with-instant-payouts' ),
@@ -164,6 +164,19 @@ class CCPGIP_Gateway extends WC_Payment_Gateway {
 				'default' => 'no',
 			),
 		);
+	}
+
+	/**
+	 * Whether this request is this gateway's own settings screen in the admin.
+	 *
+	 * @return bool
+	 */
+	public static function on_settings_screen() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only screen check.
+		$page    = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+		$section = isset( $_GET['section'] ) ? sanitize_key( wp_unslash( $_GET['section'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		return is_admin() && 'wc-settings' === $page && 'ccpgip_pay' === $section && current_user_can( 'manage_woocommerce' );
 	}
 
 	/**
@@ -598,5 +611,5 @@ class CCPGIP_Gateway extends WC_Payment_Gateway {
  * @return string
  */
 function ccpgip_method_description() {
-	return __( 'Card, Apple Pay, Google Pay and 100+ coins in one payment method, with no account and no approval to wait for. Customers choose how to pay on a secure payment page, and every payment is sent on to your wallet automatically.', 'card-and-crypto-payment-gateway-with-instant-payouts' );
+	return __( 'Card, Apple Pay, Google Pay and 100+ coins in one payment method, with no account and no approval to wait for. Customers choose how to pay on a secure payment page, and payments are sent on to your wallet automatically.', 'card-and-crypto-payment-gateway-with-instant-payouts' );
 }
